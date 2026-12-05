@@ -5,7 +5,7 @@
 <nav th:replace="~{fragments/layout :: navbar('accueil')}"></nav>
 
 <main class="container">
-    <div class="p-4 bg-light rounded-3">
+    <div class="p-4 mb-4 bg-light rounded-3">
         <h1 class="display-6">Bienvenue sur la Plateforme de Supervision Environnementale</h1>
         <p class="lead" th:text="${message}">Message de bienvenue</p>
         <p class="text-muted mb-0">
@@ -16,6 +16,17 @@
             et il est
             <strong th:text="${#temporals.format(maintenant, 'HH:mm:ss')}">00:00:00</strong>
         </p>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <h5 class="card-title">Statut du Broker MQTT</h5>
+            <p class="card-text mb-1">
+                <span th:if="${brokerConnecte}" class="badge text-bg-success">Connecté</span>
+                <span th:unless="${brokerConnecte}" class="badge text-bg-danger">Non connecté</span>
+            </p>
+            <small class="text-muted" th:text="${brokerUrl}">tcp://localhost:1883</small>
+        </div>
     </div>
 </main>
 

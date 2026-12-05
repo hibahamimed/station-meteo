@@ -13,3 +13,8 @@ station:
   nom: "StationMeteo-Backend"
   version: "1.0.0"
   message-bienvenue: "Système centralisé de gestion et d'ingestion de télémesures IoT"
+  mqtt:
+    broker-url: "tcp://localhost:1883"
+    client-id: "station-meteo-backend"
+    topic: "meteo/capteur/+/data"
+    qos: 1

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Console MQTT')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar('mqtt')}"></nav>
+
+<main class="container">
+    <h1 class="h3 mb-3">Console de Surveillance MQTT en Temps Réel</h1>
+
+    <pre id="console" class="bg-dark text-success p-3 rounded"
+         style="height: 420px; overflow-y: auto; white-space: pre-wrap;"><div th:each="l : ${lignes}" th:text="${l}">[INFO] Abonné au topic : meteo/capteur/+/data</div></pre>
+
+    <div class="d-flex align-items-center gap-3">
+        <form method="post" th:action="@{/mqtt/effacer}">
+            <button type="submit" class="btn btn-outline-secondary">Effacer la console</button>
+        </form>
+        <span>Statut :
+            <span th:if="${brokerConnecte}" class="badge text-bg-success">Actif</span>
+            <span th:unless="${brokerConnecte}" class="badge text-bg-danger">Broker non connecté</span>
+        </span>
+        <small class="text-muted">Rafraîchissement automatique toutes les 2 secondes.</small>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+<script th:inline="javascript">
+    const url = /*[[@{/mqtt/lignes}]]*/ '/mqtt/lignes';
+    const zone = document.getElementById('console');
+
+    async function rafraichir() {
+        try {
+            const reponse = await fetch(url);
+            const lignes = await reponse.json();
+            const enBas = zone.scrollTop + zone.clientHeight >= zone.scrollHeight - 20;
+            zone.textContent = lignes.join('\n');
+            if (enBas) {
+                zone.scrollTop = zone.scrollHeight;
+            }
+        } catch (e) {
+            // serveur arrete : on reessaiera au prochain tour
+        }
+    }
+
+    zone.scrollTop = zone.scrollHeight;
+    setInterval(rafraichir, 2000);
+</script>
+</body>
+</html>
