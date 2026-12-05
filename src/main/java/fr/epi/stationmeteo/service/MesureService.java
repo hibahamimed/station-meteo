@@ -10,6 +10,7 @@ import java.time.LocalTime;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -26,15 +27,18 @@ public class MesureService {
 
     private final MesureRepository mesureRepository;
     private final CapteurRepository capteurRepository;
+    private final ApplicationEventPublisher evenements;
 
-    public MesureService(MesureRepository mesureRepository, CapteurRepository capteurRepository) {
+    public MesureService(MesureRepository mesureRepository, CapteurRepository capteurRepository,
+                         ApplicationEventPublisher evenements) {
         this.mesureRepository = mesureRepository;
         this.capteurRepository = capteurRepository;
+        this.evenements = evenements;
     }
 
     /**
-     * Enregistre une mesure recue par MQTT. Un capteur inconnu est ignore (message journalise) :
-     * il faut d'abord le declarer depuis l'interface web.
+     * Enregistre une mesure recue par MQTT, puis publie un evenement (etape 5 : diffusion WebSocket).
+     * Un capteur inconnu est ignore (message journalise).
      */
     public Optional<Mesure> enregistrer(String capteurId, Double temperature, Double humidite) {
         Optional<Capteur> capteur = capteurRepository.findById(capteurId);
@@ -46,6 +50,7 @@ public class MesureService {
         Mesure mesure = mesureRepository.save(
                 new Mesure(capteur.get(), LocalDateTime.now(), temperature, humidite));
         log.info("[DB] Mesure enregistree : capteur {} -> {} °C, {} %", capteurId, temperature, humidite);
+        evenements.publishEvent(new MesureEnregistree(capteurId, temperature, humidite, mesure.getHorodatage()));
         return Optional.of(mesure);
     }
 

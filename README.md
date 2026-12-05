@@ -7,9 +7,11 @@ ingestion de télémesures via **MQTT** (Eclipse Mosquitto), persistance dans **
 ```
 Simulateur Python ──publish──▶ Mosquitto ──subscribe──▶ Spring Boot ──persist──▶ PostgreSQL
  (meteo/capteur/C01/data)       (port 1883)             (listener MQTT)           (table mesure)
+                                                              │
+                                                              └──WebSocket STOMP──▶ navigateur (Chart.js)
 ```
 
-Périmètre : étapes 1 à 4 (obligatoires). L'étape 5 facultative (WebSocket + Chart.js) n'est pas incluse.
+Périmètre : étapes 1 à 4 (obligatoires) et étape 5 facultative (dashboard temps réel : WebSocket STOMP + Chart.js).
 
 ## 1. Prérequis
 
@@ -134,11 +136,12 @@ injection des deux beans de l'étape 1.
 
 ```
 src/main/java/fr/epi/stationmeteo
-├── config/       AppConfig, StationInfo, MessageAccueil (étape 1) · MqttProperties, MqttConfig (étape 3)
+├── config/       AppConfig, StationInfo, MessageAccueil (étape 1) · MqttProperties, MqttConfig (étape 3) · WebSocketConfig (étape 5)
 ├── domain/       Emplacement, Capteur (id String saisi), Mesure       ← entités JPA
 ├── repository/   CapteurRepository, EmplacementRepository, MesureRepository   ← Spring Data JPA
 ├── service/      CapteurService, MesureService, exceptions métier     ← règles métier
-├── web/          HomeController, CapteurController (+ CapteurForm), MqttConsoleController, HistoriqueController
+├── web/          HomeController, CapteurController (+ CapteurForm), MqttConsoleController, HistoriqueController,
+│                 DashboardController, MesureDiffuseur (étape 5)
 └── mqtt/         MesureMqttListener, MesureMessage (DTO), MqttConsole, MqttStatus
 simulateur/simulateur_mqtt.py   capteurs simulés (hors Maven)
 ```
@@ -167,3 +170,20 @@ Principes appliqués :
 | `Capteur inconnu « C01 »` dans les logs | capteur non créé dans l'écran Capteurs (attention à la casse) |
 | Boucle `Lost connection` | deux applications avec le même `client-id` : n'en lancer qu'une |
 | `Could not resolve placeholder` | mauvaise indentation de `application.yml` (espaces, jamais de tabulations) |
+
+## 10. Étape 5 (bonus) : dashboard temps réel (WebSocket STOMP + Chart.js)
+
+Écran 5 : <http://localhost:8081/dashboard>. Il affiche une carte par capteur (dernières valeurs) et deux courbes
+Chart.js (température, humidité). La page démarre avec les 30 dernières mesures, puis chaque nouvelle mesure arrive
+**sans recharger la page**.
+
+Chemin d'une mesure : listener MQTT → `MesureService.enregistrer` (base) → événement Spring `MesureEnregistree`
+→ `MesureDiffuseur` (`SimpMessagingTemplate`) → sujet STOMP `/topic/mesures` → navigateur (`@stomp/stompjs`) → Chart.js.
+
+- Configuration : `WebSocketConfig` (`@EnableWebSocketMessageBroker`, point d'entrée `ws://localhost:8081/ws`, courtier simple `/topic`).
+- Le service **publie un événement** au lieu d'appeler le WebSocket : la couche métier ne connaît pas STOMP.
+- `MesureDiffuseur` ne laisse jamais remonter d'exception (une page fermée ne doit pas annuler l'enregistrement).
+- Le client se reconnecte seul après 3 s ; le badge passe au vert (« STOMP : connecté »).
+- La connexion est visible dans la console développeur du navigateur (F12) : `[STOMP] connecte, abonnement a /topic/mesures`.
+
+Démonstration : ouvrir `/dashboard`, puis publier un message MQTT (ou lancer `python simulateur\simulateur_mqtt.py --tours 0`).

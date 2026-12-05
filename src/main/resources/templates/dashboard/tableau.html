@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Dashboard')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar('dashboard')}"></nav>
+
+<main class="container">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h3 mb-0">Tableau de bord - Direct WebSocket (STOMP)</h1>
+        <span id="statut" class="badge text-bg-secondary">STOMP : connexion...</span>
+    </div>
+
+    <div id="cartes" class="row g-3 mb-4">
+        <p id="aucune" class="text-muted">Aucune mesure pour l'instant : publiez un message MQTT.</p>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card"><div class="card-body">
+                <h2 class="h6">Évolution de la température en direct (°C)</h2>
+                <canvas id="graphTemperature"></canvas>
+            </div></div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card"><div class="card-body">
+                <h2 class="h6">Évolution de l'humidité en direct (%)</h2>
+                <canvas id="graphHumidite"></canvas>
+            </div></div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7.0.0/bundles/stomp.umd.min.js"></script>
+<script th:inline="javascript">
+    var initiales = /*[[${mesuresInitiales}]]*/ [];
+    var MAX_POINTS = 30;
+    var COULEURS = ['#0d6efd', '#dc3545', '#198754', '#fd7e14', '#6f42c1', '#20c997'];
+
+    function creerGraphique(idCanvas, unite) {
+        return new Chart(document.getElementById(idCanvas), {
+            type: 'line',
+            data: { datasets: [] },
+            options: {
+                animation: false,
+                parsing: false,
+                scales: {
+                    x: { type: 'linear', ticks: { callback: function (v) { return new Date(v).toLocaleTimeString(); } } },
+                    y: { title: { display: true, text: unite } }
+                },
+                plugins: {
+                    tooltip: { callbacks: { title: function (items) { return new Date(items[0].parsed.x).toLocaleString(); } } }
+                }
+            }
+        });
+    }
+
+    var graphTemperature = creerGraphique('graphTemperature', '°C');
+    var graphHumidite = creerGraphique('graphHumidite', '%');
+
+    function ajouterPoint(graphique, capteurId, x, y) {
+        var serie = null;
+        for (var i = 0; i < graphique.data.datasets.length; i++) {
+            if (graphique.data.datasets[i].label === capteurId) { serie = graphique.data.datasets[i]; }
+        }
+        if (serie === null) {
+            var couleur = COULEURS[graphique.data.datasets.length % COULEURS.length];
+            serie = { label: capteurId, data: [], borderColor: couleur, backgroundColor: couleur, tension: 0.2 };
+            graphique.data.datasets.push(serie);
+        }
+        serie.data.push({ x: x, y: y });
+        if (serie.data.length > MAX_POINTS) { serie.data.shift(); }
+    }
+
+    // Carte "dernieres valeurs" : une par capteur, creee a la premiere mesure
+    function majCarte(mesure) {
+        var aucune = document.getElementById('aucune');
+        if (aucune) { aucune.remove(); }
+        var id = 'carte-' + mesure.capteurId;
+        var carte = document.getElementById(id);
+        if (carte === null) {
+            var col = document.createElement('div');
+            col.className = 'col-md-4';
+            col.innerHTML = '<div class="card"><div class="card-body">'
+                + '<h2 class="h6 mb-2"></h2><p class="mb-0" id="' + id + '"></p></div></div>';
+            col.querySelector('h2').textContent = 'Capteur ' + mesure.capteurId;
+            document.getElementById('cartes').appendChild(col);
+            carte = document.getElementById(id);
+        }
+        carte.textContent = 'Temp : ' + mesure.temperature + ' °C | Hum : ' + mesure.humidite + ' %';
+    }
+
+    function afficher(mesure) {
+        var x = new Date(mesure.horodatage).getTime();
+        ajouterPoint(graphTemperature, mesure.capteurId, x, mesure.temperature);
+        ajouterPoint(graphHumidite, mesure.capteurId, x, mesure.humidite);
+        majCarte(mesure);
+    }
+
+    initiales.forEach(afficher);
+    graphTemperature.update();
+    graphHumidite.update();
+
+    var statut = document.getElementById('statut');
+    function majStatut(ok) {
+        statut.textContent = ok ? 'STOMP : connecté' : 'STOMP : déconnecté (nouvel essai...)';
+        statut.className = 'badge ' + (ok ? 'text-bg-success' : 'text-bg-danger');
+    }
+
+    var protocole = location.protocol === 'https:' ? 'wss://' : 'ws://';
+    var client = new StompJs.Client({
+        brokerURL: protocole + location.host + '/ws',
+        reconnectDelay: 3000
+    });
+    client.onConnect = function () {
+        console.log('[STOMP] connecte, abonnement a /topic/mesures');
+        majStatut(true);
+        client.subscribe('/topic/mesures', function (message) {
+            console.log('[STOMP] mesure recue', message.body);
+            afficher(JSON.parse(message.body));
+            graphTemperature.update();
+            graphHumidite.update();
+        });
+    };
+    client.onWebSocketClose = function () { majStatut(false); };
+    client.onStompError = function (frame) { console.error('[STOMP] erreur', frame.headers['message']); };
+    client.activate();
+</script>
+</body>
+</html>
