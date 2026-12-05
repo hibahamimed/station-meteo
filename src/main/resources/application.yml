@@ -1,0 +1,13 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: station-meteo
+  thymeleaf:
+    cache: false
+
+station:
+  nom: "StationMeteo-Backend"
+  version: "1.0.0"
+  message-bienvenue: "Système centralisé de gestion et d'ingestion de télémesures IoT"

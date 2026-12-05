@@ -1,0 +1,8 @@
+target/
+.settings/
+.classpath
+.project
+.idea/
+.vscode/
+__pycache__/
+*.pyc

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Accueil - StationMeteo</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+<main class="container py-5">
+    <div class="p-4 bg-light rounded-3">
+        <h1 class="display-6">Bienvenue sur la Plateforme de Supervision Environnementale</h1>
+        <p class="lead" th:text="${message}">Message de bienvenue</p>
+        <p class="text-muted mb-0">
+            <span th:text="${station.nom}">Nom</span>
+            v<span th:text="${station.version}">1.0.0</span>
+            &middot; Nous sommes le
+            <strong th:text="${#temporals.format(maintenant, 'dd/MM/yyyy')}">01/01/2026</strong>
+            et il est
+            <strong th:text="${#temporals.format(maintenant, 'HH:mm:ss')}">00:00:00</strong>
+        </p>
+    </div>
+</main>
+</body>
+</html>
