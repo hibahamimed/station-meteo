@@ -4,6 +4,7 @@ import fr.epi.stationmeteo.domain.Capteur;
 import fr.epi.stationmeteo.domain.Emplacement;
 import fr.epi.stationmeteo.repository.CapteurRepository;
 import fr.epi.stationmeteo.repository.EmplacementRepository;
+import fr.epi.stationmeteo.repository.MesureRepository;
 import java.util.List;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -15,11 +16,14 @@ public class CapteurService {
 
     private final CapteurRepository capteurRepository;
     private final EmplacementRepository emplacementRepository;
+    private final MesureRepository mesureRepository;
 
     public CapteurService(CapteurRepository capteurRepository,
-                          EmplacementRepository emplacementRepository) {
+                          EmplacementRepository emplacementRepository,
+                          MesureRepository mesureRepository) {
         this.capteurRepository = capteurRepository;
         this.emplacementRepository = emplacementRepository;
+        this.mesureRepository = mesureRepository;
     }
 
     @Transactional(readOnly = true)
@@ -30,6 +34,16 @@ public class CapteurService {
     @Transactional(readOnly = true)
     public Capteur obtenir(String id) {
         return capteurRepository.findById(id).orElseThrow(() -> new CapteurIntrouvableException(id));
+    }
+
+    @Transactional(readOnly = true)
+    public long compter() {
+        return capteurRepository.count();
+    }
+
+    @Transactional(readOnly = true)
+    public long compterActifs() {
+        return capteurRepository.countByActifTrue();
     }
 
     public Capteur creer(String id, String nom, String type, String nomEmplacement, boolean actif) {
@@ -50,10 +64,12 @@ public class CapteurService {
         return capteurRepository.save(capteur);
     }
 
+    /** Supprime le capteur ET son historique de mesures (sinon la cle etrangere bloquerait). */
     public void supprimer(String id) {
         if (!capteurRepository.existsById(id)) {
             throw new CapteurIntrouvableException(id);
         }
+        mesureRepository.deleteByCapteurId(id);
         capteurRepository.deleteById(id);
     }
 

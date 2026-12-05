@@ -1,13 +1,23 @@
 server:
   port: 8081
+  servlet:
+    session:
+      tracking-modes: cookie
 
 spring:
   application:
     name: station-meteo
   thymeleaf:
     cache: false
+  # Base PostgreSQL (etape 4). Adapter l'URL, l'utilisateur et le mot de passe si besoin.
+  datasource:
+    url: jdbc:postgresql://localhost:5432/stationmeteo
+    username: stationmeteo
+    password: stationmeteo
   jpa:
     open-in-view: false
+    hibernate:
+      ddl-auto: update
 
 station:
   nom: "StationMeteo-Backend"

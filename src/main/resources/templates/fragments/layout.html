@@ -21,6 +21,9 @@
             <li class="nav-item">
                 <a class="nav-link" th:classappend="${actif == 'mqtt'} ? 'active'" th:href="@{/mqtt}">Console MQTT</a>
             </li>
+            <li class="nav-item">
+                <a class="nav-link" th:classappend="${actif == 'historique'} ? 'active'" th:href="@{/historique}">Historique</a>
+            </li>
         </ul>
     </div>
 </nav>

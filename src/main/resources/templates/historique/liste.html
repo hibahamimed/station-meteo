@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Historique')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar('historique')}"></nav>
+
+<main class="container">
+    <h1 class="h3 mb-3">Historique des Télémesures</h1>
+
+    <form method="get" th:action="@{/historique}" class="row g-2 align-items-end mb-4">
+        <div class="col-md-4">
+            <label for="capteurId" class="form-label">Capteur</label>
+            <select class="form-select" id="capteurId" name="capteurId">
+                <option value="">Tous les capteurs</option>
+                <option th:each="c : ${capteurs}" th:value="${c.id}"
+                        th:text="${c.id + ' - ' + c.nom}" th:selected="${c.id == capteurId}">C01 - Capteur</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label for="debut" class="form-label">Du</label>
+            <input type="date" class="form-control" id="debut" name="debut" th:value="${debut}">
+        </div>
+        <div class="col-md-3">
+            <label for="fin" class="form-label">Au</label>
+            <input type="date" class="form-control" id="fin" name="fin" th:value="${fin}">
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Filtrer</button>
+            <a class="btn btn-outline-secondary" th:href="@{/historique}">Réinitialiser</a>
+        </div>
+    </form>
+
+    <table class="table table-striped">
+        <thead class="table-dark">
+        <tr>
+            <th>Date / Heure</th>
+            <th>Capteur</th>
+            <th>Température</th>
+            <th>Humidité</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="m : ${mesures.content}">
+            <td th:text="${#temporals.format(m.horodatage, 'dd/MM/yyyy HH:mm:ss')}">14/09/2026 14:52:10</td>
+            <td th:text="${m.capteur.id + ' - ' + m.capteur.nom}">C01 - Capteur Serre</td>
+            <td th:text="${m.temperature} + ' °C'">22.5 °C</td>
+            <td th:text="${m.humidite} + ' %'">65 %</td>
+        </tr>
+        <tr th:if="${mesures.empty}">
+            <td colspan="4" class="text-center text-muted">Aucune mesure pour ce filtre.</td>
+        </tr>
+        </tbody>
+    </table>
+
+    <div class="d-flex justify-content-between align-items-center" th:if="${mesures.totalPages > 0}">
+        <a class="btn btn-outline-primary" th:classappend="${mesures.first} ? 'disabled'"
+           th:href="@{/historique(capteurId=${capteurId}, debut=${debut}, fin=${fin}, page=${mesures.number - 1})}">&laquo; Précédent</a>
+        <span>Page <strong th:text="${mesures.number + 1}">1</strong> sur
+            <strong th:text="${mesures.totalPages}">1</strong>
+            (<span th:text="${mesures.totalElements}">0</span> mesures)</span>
+        <a class="btn btn-outline-primary" th:classappend="${mesures.last} ? 'disabled'"
+           th:href="@{/historique(capteurId=${capteurId}, debut=${debut}, fin=${fin}, page=${mesures.number + 1})}">Suivant &raquo;</a>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

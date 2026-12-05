@@ -18,14 +18,30 @@
         </p>
     </div>
 
-    <div class="card">
-        <div class="card-body">
-            <h5 class="card-title">Statut du Broker MQTT</h5>
-            <p class="card-text mb-1">
-                <span th:if="${brokerConnecte}" class="badge text-bg-success">Connecté</span>
-                <span th:unless="${brokerConnecte}" class="badge text-bg-danger">Non connecté</span>
-            </p>
-            <small class="text-muted" th:text="${brokerUrl}">tcp://localhost:1883</small>
+    <div class="row g-3">
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h5 class="card-title">Statut du Broker MQTT</h5>
+                    <p class="card-text mb-1">
+                        <span th:if="${brokerConnecte}" class="badge text-bg-success">Connecté</span>
+                        <span th:unless="${brokerConnecte}" class="badge text-bg-danger">Non connecté</span>
+                    </p>
+                    <small class="text-muted" th:text="${brokerUrl}">tcp://localhost:1883</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h5 class="card-title">Capteurs</h5>
+                    <p class="card-text mb-1">
+                        <strong th:text="${nbCapteursActifs}">0</strong> actif(s) sur
+                        <strong th:text="${nbCapteurs}">0</strong> enregistré(s)
+                    </p>
+                    <small class="text-muted"><span th:text="${nbMesures}">0</span> mesure(s) en base</small>
+                </div>
+            </div>
         </div>
     </div>
 </main>
