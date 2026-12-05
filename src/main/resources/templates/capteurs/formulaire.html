@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Capteur')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar('capteurs')}"></nav>
+
+<main class="container" style="max-width: 640px;">
+    <h1 class="h3 mb-3" th:text="${modeEdition} ? 'Modifier le capteur' : 'Ajouter un capteur'">Ajouter un capteur</h1>
+
+    <div th:if="${#fields.hasErrors('${capteur.*}')}" class="alert alert-danger">
+        Le formulaire contient des erreurs : corrigez les champs en rouge.
+    </div>
+
+    <form method="post" th:object="${capteur}"
+          th:action="${modeEdition} ? @{/capteurs/{id}(id=*{id})} : @{/capteurs}">
+
+        <div class="mb-3">
+            <label for="id" class="form-label">Identifiant</label>
+            <input type="text" class="form-control" id="id" th:field="*{id}"
+                   th:readonly="${modeEdition}" th:errorclass="is-invalid" placeholder="C01">
+            <div class="invalid-feedback" th:errors="*{id}">Erreur</div>
+        </div>
+
+        <div class="mb-3">
+            <label for="nom" class="form-label">Nom</label>
+            <input type="text" class="form-control" id="nom" th:field="*{nom}"
+                   th:errorclass="is-invalid" placeholder="Capteur Serre">
+            <div class="invalid-feedback" th:errors="*{nom}">Erreur</div>
+        </div>
+
+        <div class="mb-3">
+            <label for="type" class="form-label">Type</label>
+            <input type="text" class="form-control" id="type" th:field="*{type}"
+                   th:errorclass="is-invalid" placeholder="Temp/Hum">
+            <div class="invalid-feedback" th:errors="*{type}">Erreur</div>
+        </div>
+
+        <div class="mb-3">
+            <label for="emplacement" class="form-label">Emplacement</label>
+            <input type="text" class="form-control" id="emplacement" th:field="*{emplacement}"
+                   th:errorclass="is-invalid" placeholder="Serre A1">
+            <div class="invalid-feedback" th:errors="*{emplacement}">Erreur</div>
+            <div class="form-text">Créé automatiquement s'il n'existe pas encore.</div>
+        </div>
+
+        <div class="form-check mb-4">
+            <input type="checkbox" class="form-check-input" id="actif" th:field="*{actif}">
+            <label class="form-check-label" for="actif">Capteur actif</label>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Enregistrer</button>
+        <a class="btn btn-link" th:href="@{/capteurs}">Annuler</a>
+    </form>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

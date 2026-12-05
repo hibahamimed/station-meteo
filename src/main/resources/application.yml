@@ -6,6 +6,8 @@ spring:
     name: station-meteo
   thymeleaf:
     cache: false
+  jpa:
+    open-in-view: false
 
 station:
   nom: "StationMeteo-Backend"

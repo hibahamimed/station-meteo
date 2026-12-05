@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Capteurs')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar('capteurs')}"></nav>
+
+<main class="container">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h3 mb-0">Gestion du Parc de Capteurs</h1>
+        <a class="btn btn-primary" th:href="@{/capteurs/nouveau}">+ Ajouter un Capteur</a>
+    </div>
+
+    <div th:if="${succes}" class="alert alert-success" th:text="${succes}">Capteur créé.</div>
+
+    <table class="table table-striped align-middle">
+        <thead class="table-dark">
+        <tr>
+            <th>ID</th>
+            <th>Nom</th>
+            <th>Type</th>
+            <th>Emplacement</th>
+            <th>Statut</th>
+            <th>Actions</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="capteur : ${capteurs}">
+            <td th:text="${capteur.id}">C01</td>
+            <td th:text="${capteur.nom}">Capteur Serre</td>
+            <td th:text="${capteur.type}">Temp/Hum</td>
+            <td th:text="${capteur.emplacement.nom}">Serre A1</td>
+            <td>
+                <span th:if="${capteur.actif}" class="badge text-bg-success">Actif</span>
+                <span th:unless="${capteur.actif}" class="badge text-bg-secondary">Inactif</span>
+            </td>
+            <td class="d-flex gap-2">
+                <a class="btn btn-sm btn-outline-primary"
+                   th:href="@{/capteurs/{id}/modifier(id=${capteur.id})}">Modifier</a>
+                <form method="post" th:action="@{/capteurs/{id}/supprimer(id=${capteur.id})}"
+                      onsubmit="return confirm('Supprimer ce capteur ?');">
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
+                </form>
+            </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(capteurs)}">
+            <td colspan="6" class="text-center text-muted">Aucun capteur enregistré.</td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
